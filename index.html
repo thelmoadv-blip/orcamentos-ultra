@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de Orçamentos — ULTRA SOLDAS</title>
+<style>
+:root{--accent:#2563eb;--accent-2:#1e40af;--accent-soft:#eef4ff;--accent-wash:#f5f8ff;--accent-border:#c7d9f7;--accent-focus:rgba(37,99,235,0.16);}
+@page { size: A4; margin: 12mm; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+       background: #f8fafc; color: #1f2937; font-size: 13px; }
+
+/* ===================== TELA (controles) ===================== */
+body { background: #eef2f6; }
+.topbar { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 14px 24px;
+  display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 40; }
+.topbar .tb-logo { font-size: 20px; font-weight: 900; color: var(--accent); letter-spacing: -0.5px; }
+.topbar .tb-title { font-size: 14px; font-weight: 600; color: #0f172a; }
+.topbar .tb-sub { font-size: 11px; color: #94a3b8; margin-left: auto; }
+
+.workspace { display: flex; gap: 22px; align-items: flex-start;
+  max-width: 1320px; margin: 22px auto; padding: 0 24px; }
+.col-form { width: 430px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; }
+.col-preview { flex: 1; min-width: 0; position: sticky; top: 80px; }
+
+.card { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 1px 3px rgba(15,23,42,0.06); }
+.card > h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: #94a3b8;
+  font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 7px; }
+.card > h2 .step { background: var(--accent); color: #fff; width: 18px; height: 18px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.campo.full { grid-column: 1 / -1; }
+.campo label { font-size: 10.5px; text-transform: uppercase; color: #64748b; font-weight: 600; letter-spacing: 0.3px; }
+.campo input, .campo select { padding: 9px 11px; border: 1px solid #d8dee7; border-radius: 8px;
+  font-size: 13.5px; font-family: inherit; width: 100%; background: #fff; transition: border .15s, box-shadow .15s; }
+.campo input:focus, .campo select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-focus); }
+
+.btn { padding: 10px 16px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border: none; border-radius: 9px;
+  cursor: pointer; font-size: 13.5px; font-weight: 700; box-shadow: 0 2px 6px var(--accent-focus); transition: filter .12s, transform .05s; }
+.btn:hover { filter: brightness(1.06); } .btn:active { transform: translateY(1px); }
+.btn.cinza { background: #eef2f6; color: #475569; box-shadow: none; } .btn.ghost { background: #fff; color: var(--accent); border: 1px solid var(--accent-border); box-shadow: none; }
+.btn.lg { padding: 13px; font-size: 15px; width: 100%; }
+.btn-row { display: flex; gap: 8px; }
+.btn-row .btn { flex: 1; }
+
+.add-area { position: relative; }
+.add-grid { display: grid; grid-template-columns: 1fr 110px; gap: 10px; align-items: end; }
+#busca-prod { width: 100%; }
+#lista-sugestoes { position: absolute; left: 0; right: 0; background: #fff; border: 1px solid #d8dee7;
+  border-radius: 9px; max-height: 260px; overflow: auto; z-index: 50; box-shadow: 0 8px 24px rgba(15,23,42,0.14); margin-top: 4px; }
+#lista-sugestoes div { padding: 9px 12px; cursor: pointer; font-size: 12.5px; border-bottom: 1px solid #f1f5f9; }
+#lista-sugestoes div:last-child { border-bottom: none; }
+#lista-sugestoes div:hover, #lista-sugestoes div.ativo { background: var(--accent-soft); }
+#lista-sugestoes div.bloq { color: #9ca3af; font-style: italic; }
+
+.itens-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.item-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #eef2f6;
+  border-radius: 10px; background: #fafbfc; }
+.item-card .ic-cor { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #cbd5e1; flex-shrink: 0; }
+.item-card .ic-main { flex: 1; min-width: 0; }
+.item-card .ic-nome { font-size: 12.5px; font-weight: 600; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-card .ic-meta { font-size: 11px; color: #94a3b8; margin-top: 1px; }
+.item-card .ic-campo { display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; }
+.item-card .ic-campo > span { font-size: 8.5px; text-transform: uppercase; color: #b6c0cc; font-weight: 700; letter-spacing: 0.3px; text-align: right; }
+.item-card .ic-preco { width: 78px; }
+.item-card .ic-qtd { width: 64px; }
+.item-card .ic-preco, .item-card .ic-qtd { padding: 6px 7px; border: 1px solid #d8dee7; border-radius: 7px; font-size: 12.5px; text-align: right; font-family: inherit; }
+.item-card .ic-preco:focus, .item-card .ic-qtd:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-focus); }
+.item-card .ic-total { font-size: 13.5px; font-weight: 700; color: #0f172a; min-width: 86px; text-align: right; font-variant-numeric: tabular-nums; }
+.item-card .ic-del { border: none; background: transparent; color: #cbd5e1; cursor: pointer; font-size: 18px; line-height: 1; padding: 2px 4px; }
+.item-card .ic-del:hover { color: #ef4444; }
+.itens-vazio { text-align: center; color: #b6c0cc; font-size: 12.5px; padding: 18px 0; }
+.resumo-mini { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px;
+  padding-top: 12px; border-top: 1px dashed #e2e8f0; }
+.resumo-mini .lbl { font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 700; }
+.resumo-mini .val { font-size: 22px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+.preview-wrap { border-radius: 12px; padding: 22px; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,0.06); }
+.preview-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.preview-bar .pv-tag { font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 700; letter-spacing: 0.5px; }
+.mini-btn { border: none; background: #fee2e2; color: #b91c1c; border-radius: 4px; cursor: pointer; padding: 2px 8px; font-weight: 700; }
+.cnpj-status { font-size: 10px; font-weight: 700; text-transform: none; letter-spacing: 0; margin-left: 4px; }
+.cnpj-status.loading { color: #94a3b8; } .cnpj-status.ok { color: #16a34a; }
+.cnpj-status.erro { color: #dc2626; } .cnpj-status.off { color: #d97706; }
+
+/* ===================== DOCUMENTO (PDF) ===================== */
+.doc { max-width: 800px; margin: 0 auto; padding: 20px; background: white; font-size: 13px; line-height: 1.4; }
+.doc header { display: flex; justify-content: space-between; align-items: flex-start;
+  border-bottom: 3px solid var(--accent); padding-bottom: 12px; margin-bottom: 18px; }
+.doc .brand .logo { font-size: 28px; font-weight: 900; color: var(--accent); letter-spacing: -0.5px; }
+.doc .brand .logo-generico { font-size: 22px; font-weight: 800; color: #1f2937; letter-spacing: 0.5px; }
+.doc .brand .sub { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 1px; }
+.doc .brand .em-info { font-size: 10.5px; color: #6b7280; margin-top: 2px; }
+.doc .doc-meta { text-align: right; font-size: 12px; }
+.doc .doc-meta .numero { font-size: 16px; font-weight: 700; color: #111827; }
+.doc .doc-meta .label { color: #6b7280; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 6px; }
+.doc h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #6b7280;
+  margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #e5e7eb; }
+.doc .cliente { background: #fafafa; padding: 12px 14px; border-radius: 6px; border: 1px solid #e5e7eb; }
+.doc .cliente .razao { font-size: 15px; font-weight: 700; }
+.doc .cliente .meta { font-size: 12px; color: #4b5563; margin-top: 4px; }
+.doc table.doc-itens { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.doc table.doc-itens thead { background: var(--accent); color: white; }
+.doc table.doc-itens thead th { padding: 7px 6px; text-align: left; font-weight: 600; font-size: 10.5px;
+  text-transform: uppercase; letter-spacing: 0.3px; }
+.doc table.doc-itens tbody td { padding: 6px; border-bottom: 1px solid #f1f3f5; }
+.doc table.doc-itens tbody tr:nth-child(even) { background: #fafbfc; }
+.doc td.n { width: 24px; text-align: center; color: #9ca3af; }
+.doc td.cod { font-family: ui-monospace, 'Cascadia Code', monospace; font-size: 10.5px; }
+.doc td.num, .doc th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.doc td.strong { font-weight: 700; color: var(--accent); }
+.doc .cor-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px;
+  border: 1px solid #9ca3af; vertical-align: baseline; }
+.doc .totals { margin-top: 12px; display: flex; justify-content: flex-end; }
+.doc .totals table { width: 340px; border-collapse: collapse; }
+.doc .totals td { padding: 5px 8px; font-size: 12.5px; }
+.doc .totals td.label { text-align: right; color: #6b7280; }
+.doc .totals td.value { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.doc .totals tr.grand td { font-size: 17px; font-weight: 800; color: white; background: linear-gradient(135deg, var(--accent), var(--accent-2)); padding: 10px; }
+.doc .condicoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+.doc .condicoes.cond2 { grid-template-columns: repeat(2, 1fr); }
+.doc .doc-parcelas tr.tot-prazo td { background: #fafbfc; font-weight: 700; color: #0f172a; border-top: 2px solid #e5e7eb; }
+.doc .doc-parcelas tr.tot-prazo td.num { color: var(--accent); }
+.doc .cond-box { background: #fafafa; border: 1px solid #e5e7eb; border-radius: 6px; padding: 10px; }
+.doc .cond-box .label { font-size: 10px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; }
+.doc .cond-box .value { font-size: 13px; font-weight: 600; margin-top: 2px; }
+.doc .obs { margin-top: 16px; padding: 10px 14px; background: var(--accent-wash); border-left: 3px solid var(--accent); font-size: 11.5px; }
+.doc .obs h3 { margin: 0 0 4px; font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; }
+.doc .assinatura { margin-top: 28px; display: flex; justify-content: space-between; gap: 24px; }
+.doc .assinatura .ass-box { flex: 1; border-top: 1px solid #1f2937; padding-top: 6px; text-align: center; font-size: 11px; }
+.doc footer { margin-top: 24px; padding-top: 12px; border-top: 1px solid #e5e7eb;
+  font-size: 10px; color: #9ca3af; text-align: center; line-height: 1.6; }
+
+@media print {
+  body { background: #fff; }
+  .topbar, .col-form, .preview-bar { display: none !important; }
+  .workspace { display: block; margin: 0; padding: 0; max-width: none; }
+  .col-preview { position: static; }
+  .preview-wrap { border: none; padding: 0; background: #fff; box-shadow: none; }
+  .doc { padding: 0; max-width: none; }
+  .col-preview.colapsado .doc { display: block !important; }   /* impressão sempre mostra o doc */
+}
+@media (max-width: 1040px) {
+  .workspace { flex-direction: column; }
+  .col-form { width: 100%; }
+  .col-preview { position: static; width: 100%; }
+}
+@media (max-width: 700px) {
+  .doc .condicoes { grid-template-columns: 1fr; }
+}
+/* ===================== CELULAR ===================== */
+@media (max-width: 600px) {
+  body { font-size: 14px; }
+  .topbar { padding: 12px 16px; }
+  .topbar .tb-title { font-size: 13px; }
+  .topbar .tb-sub { display: none; }
+  .workspace { margin: 14px auto; padding: 0 12px; gap: 14px; }
+  .card { padding: 14px; }
+  /* fonte 16px nos inputs evita o auto-zoom do iOS ao focar */
+  .campo input, .campo select, #busca-prod { font-size: 16px; padding: 12px 11px; }
+  .btn { padding: 13px 16px; font-size: 15px; }
+  .add-grid { grid-template-columns: 1fr; }
+  .btn-row { flex-wrap: wrap; }
+  .btn-row .btn { flex: 1 1 100%; }
+  /* item: nome ocupa a linha toda; preço/metros/total descem pra 2ª linha */
+  .item-card { flex-wrap: wrap; gap: 8px 10px; }
+  .item-card .ic-main { flex: 1 1 100%; }
+  .item-card .ic-preco { width: 108px; }
+  .item-card .ic-qtd { width: 88px; }
+  .item-card .ic-preco, .item-card .ic-qtd { font-size: 16px; padding: 9px 8px; }
+  .item-card .ic-total { flex: 1; min-width: 0; text-align: right; }
+  /* prévia A4 colapsável (recolhida por padrão no celular) */
+  .col-preview.colapsado .doc { display: none; }
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2563eb">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ULTRA SOLDA">
+</head>
+<body>
+
+<div class="topbar">
+  <span class="tb-logo">ULTRA SOLDAS</span>
+  <span class="tb-title">Gerador de Orçamentos</span>
+  <span class="tb-sub">191 produtos no catálogo</span>
+</div>
+
+<div class="workspace">
+  <div class="col-form">
+
+    <div class="card">
+      <h2><span class="step">1</span> Cliente</h2>
+      <div class="grid2">
+        <div class="campo full"><label>Razão social</label><input id="cli-razao" placeholder="Nome do cliente"></div>
+        <div class="campo"><label>CNPJ <span id="cnpj-status" class="cnpj-status"></span></label>
+          <input id="cli-cnpj" placeholder="digite p/ buscar automático" inputmode="numeric" autocomplete="off"></div>
+        <div class="campo"><label>Validade (dias)</label><input id="orc-validade" type="number" min="1" value="7"></div>
+        <div class="campo full"><label>Nº do orçamento</label><input id="orc-num"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">2</span> Produtos</h2>
+      <div class="campo full" style="margin-bottom:12px;">
+        <label>Margem do orçamento (%) <span style="color:#94a3b8;text-transform:none;font-weight:500;letter-spacing:0;">· 0% = preço mínimo (piso)</span></label>
+        <input id="margem-global" type="number" min="0" step="1" value="0" title="Aplica esta margem sobre o piso em TODOS os itens de uma vez. O vendedor ainda pode ajustar item a item.">
+      </div>
+      <div class="add-area">
+        <div class="campo"><label>Buscar produto</label>
+          <input id="busca-prod" placeholder="nome, código ou seção — ex.: flexível 2,5, HEPR 70" autocomplete="off">
+          <div id="lista-sugestoes" style="display:none;"></div>
+        </div>
+        <div class="add-grid" style="margin-top:10px;">
+          <div class="campo"><label>Cor</label><select id="sel-cor"><option>PRETO</option><option>AZUL</option><option>VERDE</option><option>VERMELHO</option><option>AMARELO</option><option>BRANCO</option></select></div>
+          <div class="campo"><label>Metros</label><input id="qtd-metros" type="number" min="1" step="100" value="1000"></div>
+        </div>
+        <button class="btn lg" id="btn-add" style="margin-top:10px;">+ Adicionar ao orçamento</button>
+      </div>
+      <div class="itens-lista" id="itens-lista"></div>
+      <div class="resumo-mini"><span class="lbl">Total do orçamento</span><span class="val" id="resumo-total">R$ 0,00</span></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">3</span> Pagamento</h2>
+      <div class="grid2">
+        <div class="campo"><label>Forma de pagamento</label><select id="forma-pagto"><option>À vista</option><option>28 dias</option><option>30 dias</option><option>30/45 dias</option><option>30/60 dias</option><option>30/60/90 dias</option><option>Personalizado</option></select></div>
+        <div class="campo"><label>Entrada %</label><input id="entrada-pct" type="number" min="0" max="100" step="5" value="0" title="% pago à vista (sem juros). O resto é parcelado."></div>
+        <div class="campo full" id="campo-pagto-custom" style="display:none;"><label>Dias das parcelas (ex.: 30/60/90)</label>
+          <input id="pagto-custom" placeholder="30/60/90"></div>
+        <div class="campo full"><label>Observações no orçamento (opcional)</label><input id="orc-obs" placeholder="ex.: entrega em 10 dias úteis"></div>
+      </div>
+    </div>
+
+    <button class="btn lg" id="btn-pdf">🖨 Gerar PDF do orçamento</button>
+    <div class="btn-row">
+      <button class="btn ghost" id="btn-whats">Copiar p/ WhatsApp</button>
+      <button class="btn cinza" id="btn-csv">Baixar CSV</button>
+      <button class="btn cinza" id="btn-limpar">Limpar itens</button>
+    </div>
+
+    <div class="card" style="margin-top:4px;display:none">
+      <h2><span class="step" style="background:#64748b;">🔒</span> Gestão — valor do cobre</h2>
+      <div id="cobre-locked">
+        <div style="font-size:12px;color:#64748b;margin-bottom:10px;">Cobre atual: <b id="cobre-atual-lbl"></b>/kg <span id="cobre-flag" style="color:#d97706;font-weight:700;"></span></div>
+        <button class="btn cinza" id="btn-cobre-unlock">🔑 Ajustar valor do cobre…</button>
+      </div>
+      <div id="cobre-unlocked" style="display:none;">
+        <div class="add-grid">
+          <div class="campo"><label>Cobre R$/kg</label><input id="cobre-input" type="number" min="0" step="0.5"></div>
+          <button class="btn" id="btn-cobre-apply">Aplicar</button>
+        </div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:10px;line-height:1.5;">Recalcula os preços de TODOS os itens nesta tela. Mudança permanente/oficial: editar o config e regerar. · <a href="#" id="cobre-reset" style="color:var(--accent);">voltar ao oficial (R$ <span id="cobre-oficial-lbl"></span>)</a></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="col-preview">
+    <div class="preview-wrap">
+      <div class="preview-bar"><span class="pv-tag">Pré-visualização</span><button class="btn cinza" id="btn-toggle-preview" style="margin-left:auto;padding:6px 12px;font-size:12px;">Mostrar / ocultar</button></div>
+      <div class="doc" id="doc"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATALOGO = [{"codigo":"B0101005","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 4","secao":2.5,"preco_m":2.027434,"preco_min":2.027434,"bloqueado":false},{"codigo":"B0101006","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 4","secao":4.0,"preco_m":3.274825,"preco_min":3.274825,"bloqueado":false},{"codigo":"B0101007","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 4","secao":6.0,"preco_m":4.855633,"preco_min":4.855633,"bloqueado":false},{"codigo":"B0101010","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 4","secao":10.0,"preco_m":8.305272,"preco_min":8.305272,"bloqueado":false},{"codigo":"B0101016","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 4","secao":16.0,"preco_m":12.915256,"preco_min":12.915256,"bloqueado":false},{"codigo":"B0101025","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 4","secao":25.0,"preco_m":20.341505,"preco_min":20.341505,"bloqueado":false},{"codigo":"B0101035","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 4","secao":35.0,"preco_m":29.059117,"preco_min":29.059117,"bloqueado":false},{"codigo":"B0101050","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 4","secao":50.0,"preco_m":41.753707,"preco_min":41.753707,"bloqueado":false},{"codigo":"B0101070","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 4","secao":70.0,"preco_m":60.647252,"preco_min":60.647252,"bloqueado":false},{"codigo":"B0101095","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 4","secao":95.0,"preco_m":81.816298,"preco_min":81.816298,"bloqueado":false},{"codigo":"B0101120","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 4","secao":120.0,"preco_m":104.627533,"preco_min":104.627533,"bloqueado":false},{"codigo":"B0101150","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 4","secao":150.0,"preco_m":131.086227,"preco_min":131.086227,"bloqueado":false},{"codigo":"B0101185","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 4","secao":185.0,"preco_m":160.191636,"preco_min":160.191636,"bloqueado":false},{"codigo":"B0101240","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 4","secao":240.0,"preco_m":214.578198,"preco_min":214.578198,"bloqueado":false},{"codigo":"B0601004","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 5","secao":1.5,"preco_m":1.257489,"preco_min":1.257489,"bloqueado":false},{"codigo":"B0601005","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 5","secao":2.5,"preco_m":2.101408,"preco_min":2.101408,"bloqueado":false},{"codigo":"B0601006","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 5","secao":4.0,"preco_m":3.315471,"preco_min":3.315471,"bloqueado":false},{"codigo":"B0601007","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 5","secao":6.0,"preco_m":4.852449,"preco_min":4.852449,"bloqueado":false},{"codigo":"B0601010","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 5","secao":10.0,"preco_m":8.305272,"preco_min":8.305272,"bloqueado":false},{"codigo":"B0601016","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 5","secao":16.0,"preco_m":12.915256,"preco_min":12.915256,"bloqueado":false},{"codigo":"B0601025","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 5","secao":25.0,"preco_m":20.341505,"preco_min":20.341505,"bloqueado":false},{"codigo":"B0601035","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 5","secao":35.0,"preco_m":29.059117,"preco_min":29.059117,"bloqueado":false},{"codigo":"B0601050","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 5","secao":50.0,"preco_m":41.753707,"preco_min":41.753707,"bloqueado":false},{"codigo":"B0601070","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 5","secao":70.0,"preco_m":60.647252,"preco_min":60.647252,"bloqueado":false},{"codigo":"B0601095","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 5","secao":95.0,"preco_m":81.816298,"preco_min":81.816298,"bloqueado":false},{"codigo":"B0601120","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 5","secao":120.0,"preco_m":104.627533,"preco_min":104.627533,"bloqueado":false},{"codigo":"B0601150","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 5","secao":150.0,"preco_m":131.086227,"preco_min":131.086227,"bloqueado":false},{"codigo":"B0601185","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 5","secao":185.0,"preco_m":160.191636,"preco_min":160.191636,"bloqueado":false},{"codigo":"B0601240","familia":"Cabo Flexível 450/750V NBR NM-247 - Classe 5","secao":240.0,"preco_m":214.578198,"preco_min":214.578198,"bloqueado":false},{"codigo":"C0601004","familia":"Cabo Flexível ATOX 750V NBR 13248 - Classe 5","secao":1.5,"preco_m":1.346634,"preco_min":1.346634,"bloqueado":false},{"codigo":"C0601005","familia":"Cabo Flexível ATOX 750V NBR 13248 - Classe 5","secao":2.5,"preco_m":2.225204,"preco_min":2.225204,"bloqueado":false},{"codigo":"C0601006","familia":"Cabo Flexível ATOX 750V NBR 13248 - Classe 5","secao":4.0,"preco_m":3.465423,"preco_min":3.465423,"bloqueado":false},{"codigo":"C0601007","familia":"Cabo Flexível ATOX 750V NBR 13248 - Classe 5","secao":6.0,"preco_m":5.028793,"preco_min":5.028793,"bloqueado":false},{"codigo":"C0601010","familia":"Cabo Flexível ATOX 750V NBR 13248 - Classe 5","secao":10.0,"preco_m":8.59104,"preco_min":8.59104,"bloqueado":false},{"codigo":"C0601016","familia":"Cabo Flexível ATOX 750V NBR 13248 - Classe 5","secao":16.0,"preco_m":13.258556,"preco_min":13.258556,"bloqueado":false},{"codigo":"C0601025","familia":"Cabo Flexível ATOX 750V NBR 13248 - Classe 5","secao":25.0,"preco_m":20.904881,"preco_min":20.904881,"bloqueado":false},{"codigo":"C0601035","familia":"Cabo Flexível ATOX 750V NBR 13248 - Classe 5","secao":35.0,"preco_m":29.71275,"preco_min":29.71275,"bloqueado":false},{"codigo":"C0601050","familia":"Cabo Flexível ATOX 750V NBR 13248 - Classe 5","secao":50.0,"preco_m":42.626469,"preco_min":42.626469,"bloqueado":false},{"codigo":"C0601070","familia":"Cabo Flexível ATOX 750V NBR 13248 - Classe 5","secao":70.0,"preco_m":61.683438,"preco_min":61.683438,"bloqueado":false},{"codigo":"C0601095","familia":"Cabo Flexível ATOX 750V NBR 13248 - Classe 5","secao":95.0,"preco_m":83.214307,"preco_min":83.214307,"bloqueado":false},{"codigo":"C0601120","familia":"Cabo Flexível ATOX 750V NBR 13248 - Classe 5","secao":120.0,"preco_m":106.211775,"preco_min":106.211775,"bloqueado":false},{"codigo":"C0601150","familia":"Cabo Flexível ATOX 750V NBR 13248 - Classe 5","secao":150.0,"preco_m":133.083544,"preco_min":133.083544,"bloqueado":false},{"codigo":"C0601185","familia":"Cabo Flexível ATOX 750V NBR 13248 - Classe 5","secao":185.0,"preco_m":162.610896,"preco_min":162.610896,"bloqueado":false},{"codigo":"C0601240","familia":"Cabo Flexível ATOX 750V NBR 13248 - Classe 5","secao":240.0,"preco_m":217.661716,"preco_min":217.661716,"bloqueado":false},{"codigo":"C0601300","familia":"Cabo Flexível ATOX 750V NBR 13248 - Classe 5","secao":300.0,"preco_m":265.826537,"preco_min":265.826537,"bloqueado":false},{"codigo":"D0201010","familia":"Cabo Flexível Solda","secao":10.0,"preco_m":8.655459,"preco_min":8.655459,"bloqueado":false},{"codigo":"D0201016","familia":"Cabo Flexível Solda","secao":16.0,"preco_m":13.316928,"preco_min":13.316928,"bloqueado":false},{"codigo":"D0201025","familia":"Cabo Flexível Solda","secao":25.0,"preco_m":20.725898,"preco_min":20.725898,"bloqueado":false},{"codigo":"D0201035","familia":"Cabo Flexível Solda","secao":35.0,"preco_m":29.65071,"preco_min":29.65071,"bloqueado":false},{"codigo":"D0201050","familia":"Cabo Flexível Solda","secao":50.0,"preco_m":42.247858,"preco_min":42.247858,"bloqueado":false},{"codigo":"D0201070","familia":"Cabo Flexível Solda","secao":70.0,"preco_m":61.422864,"preco_min":61.422864,"bloqueado":false},{"codigo":"D0201095","familia":"Cabo Flexível Solda","secao":95.0,"preco_m":82.483877,"preco_min":82.483877,"bloqueado":false},{"codigo":"D0201120","familia":"Cabo Flexível Solda","secao":120.0,"preco_m":105.635194,"preco_min":105.635194,"bloqueado":false},{"codigo":"D0201150","familia":"Cabo Flexível Solda","secao":150.0,"preco_m":131.916886,"preco_min":131.916886,"bloqueado":false},{"codigo":"D0201185","familia":"Cabo Flexível Solda","secao":185.0,"preco_m":161.412187,"preco_min":161.412187,"bloqueado":false},{"codigo":"D0201240","familia":"Cabo Flexível Solda","secao":240.0,"preco_m":215.614214,"preco_min":215.614214,"bloqueado":false},{"codigo":"E2401004","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 13248","secao":1.5,"preco_m":1.736798,"preco_min":1.736798,"bloqueado":false},{"codigo":"E2401005","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 13248","secao":2.5,"preco_m":2.614501,"preco_min":2.614501,"bloqueado":false},{"codigo":"E2401006","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 13248","secao":4.0,"preco_m":3.890442,"preco_min":3.890442,"bloqueado":false},{"codigo":"E2401007","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 13248","secao":6.0,"preco_m":5.569867,"preco_min":5.569867,"bloqueado":false},{"codigo":"E2401010","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 13248","secao":10.0,"preco_m":9.13736,"preco_min":9.13736,"bloqueado":false},{"codigo":"E2401016","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 13248","secao":16.0,"preco_m":13.872187,"preco_min":13.872187,"bloqueado":false},{"codigo":"E2401025","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 13248","secao":25.0,"preco_m":21.558288,"preco_min":21.558288,"bloqueado":false},{"codigo":"E2401035","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 13248","secao":35.0,"preco_m":30.543442,"preco_min":30.543442,"bloqueado":false},{"codigo":"E2401050","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 13248","secao":50.0,"preco_m":43.399769,"preco_min":43.399769,"bloqueado":false},{"codigo":"E2401070","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 13248","secao":70.0,"preco_m":62.692631,"preco_min":62.692631,"bloqueado":false},{"codigo":"E2401095","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 13248","secao":95.0,"preco_m":84.158606,"preco_min":84.158606,"bloqueado":false},{"codigo":"E2401120","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 13248","secao":120.0,"preco_m":107.418141,"preco_min":107.418141,"bloqueado":false},{"codigo":"E2401150","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 13248","secao":150.0,"preco_m":134.527725,"preco_min":134.527725,"bloqueado":false},{"codigo":"E2401185","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 13248","secao":185.0,"preco_m":163.989665,"preco_min":163.989665,"bloqueado":false},{"codigo":"E2401240","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 13248","secao":240.0,"preco_m":219.114012,"preco_min":219.114012,"bloqueado":false},{"codigo":"E2401300","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 13248","secao":300.0,"preco_m":269.830899,"preco_min":269.830899,"bloqueado":false},{"codigo":"G2402004","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":1.5,"preco_m":4.079771,"preco_min":4.079771,"bloqueado":false},{"codigo":"G2402005","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":2.5,"preco_m":6.043264,"preco_min":6.043264,"bloqueado":false},{"codigo":"G2402006","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":4.0,"preco_m":8.995701,"preco_min":8.995701,"bloqueado":false},{"codigo":"G2402007","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":6.0,"preco_m":12.532922,"preco_min":12.532922,"bloqueado":false},{"codigo":"G2402010","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":10.0,"preco_m":20.635901,"preco_min":20.635901,"bloqueado":false},{"codigo":"G2402016","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":16.0,"preco_m":30.992763,"preco_min":30.992763,"bloqueado":false},{"codigo":"G2402025","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":25.0,"preco_m":48.42756,"preco_min":48.42756,"bloqueado":false},{"codigo":"G2402035","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":35.0,"preco_m":68.636814,"preco_min":68.636814,"bloqueado":false},{"codigo":"G2402050","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":50.0,"preco_m":96.170168,"preco_min":96.170168,"bloqueado":false},{"codigo":"G2403004","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":1.5,"preco_m":5.34001,"preco_min":5.34001,"bloqueado":false},{"codigo":"G2403005","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":2.5,"preco_m":8.232676,"preco_min":8.232676,"bloqueado":false},{"codigo":"G2403006","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":4.0,"preco_m":12.269868,"preco_min":12.269868,"bloqueado":false},{"codigo":"G2403007","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":6.0,"preco_m":17.322366,"preco_min":17.322366,"bloqueado":false},{"codigo":"G2403010","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":10.0,"preco_m":28.789615,"preco_min":28.789615,"bloqueado":false},{"codigo":"G2403016","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":16.0,"preco_m":43.892954,"preco_min":43.892954,"bloqueado":false},{"codigo":"G2403025","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":25.0,"preco_m":68.479489,"preco_min":68.479489,"bloqueado":false},{"codigo":"G2403035","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":35.0,"preco_m":97.332445,"preco_min":97.332445,"bloqueado":false},{"codigo":"G2403050","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":50.0,"preco_m":137.324032,"preco_min":137.324032,"bloqueado":false},{"codigo":"G2404004","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":1.5,"preco_m":6.855475,"preco_min":6.855475,"bloqueado":false},{"codigo":"G2404005","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":2.5,"preco_m":10.490564,"preco_min":10.490564,"bloqueado":false},{"codigo":"G2404006","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":4.0,"preco_m":15.772528,"preco_min":15.772528,"bloqueado":false},{"codigo":"G2404007","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":6.0,"preco_m":22.558531,"preco_min":22.558531,"bloqueado":false},{"codigo":"G2404010","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":10.0,"preco_m":37.569675,"preco_min":37.569675,"bloqueado":false},{"codigo":"G2404016","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":16.0,"preco_m":57.179641,"preco_min":57.179641,"bloqueado":false},{"codigo":"G2404025","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":25.0,"preco_m":89.227552,"preco_min":89.227552,"bloqueado":false},{"codigo":"G2404035","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":35.0,"preco_m":127.018887,"preco_min":127.018887,"bloqueado":false},{"codigo":"G2404050","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":50.0,"preco_m":179.733497,"preco_min":179.733497,"bloqueado":false},{"codigo":"G2405004","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 5 CONDUTORES","secao":1.5,"preco_m":8.301414,"preco_min":8.301414,"bloqueado":false},{"codigo":"G2405005","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 5 CONDUTORES","secao":2.5,"preco_m":12.795169,"preco_min":12.795169,"bloqueado":false},{"codigo":"G2405006","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 5 CONDUTORES","secao":4.0,"preco_m":19.495692,"preco_min":19.495692,"bloqueado":false},{"codigo":"G2405007","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 5 CONDUTORES","secao":6.0,"preco_m":27.721556,"preco_min":27.721556,"bloqueado":false},{"codigo":"G2405010","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 5 CONDUTORES","secao":10.0,"preco_m":46.282395,"preco_min":46.282395,"bloqueado":false},{"codigo":"G2405016","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 5 CONDUTORES","secao":16.0,"preco_m":70.869805,"preco_min":70.869805,"bloqueado":false},{"codigo":"G2405025","familia":"Cabo HEPR ATOX Flex 0,6/1kV NBR 7286 - 5 CONDUTORES","secao":25.0,"preco_m":110.539577,"preco_min":110.539577,"bloqueado":false},{"codigo":"E1801004","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":1.5,"preco_m":1.535403,"preco_min":1.535403,"bloqueado":false},{"codigo":"E1801005","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":2.5,"preco_m":2.390483,"preco_min":2.390483,"bloqueado":false},{"codigo":"E1801006","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":4.0,"preco_m":3.640263,"preco_min":3.640263,"bloqueado":false},{"codigo":"E1801007","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":6.0,"preco_m":5.256451,"preco_min":5.256451,"bloqueado":false},{"codigo":"E1801010","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":10.0,"preco_m":8.76082,"preco_min":8.76082,"bloqueado":false},{"codigo":"E1801016","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":16.0,"preco_m":13.440166,"preco_min":13.440166,"bloqueado":false},{"codigo":"E1801025","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":25.0,"preco_m":20.955388,"preco_min":20.955388,"bloqueado":false},{"codigo":"E1801035","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":35.0,"preco_m":29.848416,"preco_min":29.848416,"bloqueado":false},{"codigo":"E1801050","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":50.0,"preco_m":42.55721,"preco_min":42.55721,"bloqueado":false},{"codigo":"E1801070","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":70.0,"preco_m":61.701529,"preco_min":61.701529,"bloqueado":false},{"codigo":"E1801095","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":95.0,"preco_m":82.92469,"preco_min":82.92469,"bloqueado":false},{"codigo":"E1801120","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":120.0,"preco_m":106.023723,"preco_min":106.023723,"bloqueado":false},{"codigo":"E1801150","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":150.0,"preco_m":132.841194,"preco_min":132.841194,"bloqueado":false},{"codigo":"E1801185","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":185.0,"preco_m":162.152408,"preco_min":162.152408,"bloqueado":false},{"codigo":"E1801240","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":240.0,"preco_m":216.859425,"preco_min":216.859425,"bloqueado":false},{"codigo":"E1801300","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":300.0,"preco_m":267.163433,"preco_min":267.163433,"bloqueado":false},{"codigo":"E1801400","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":400.0,"preco_m":353.294325,"preco_min":353.294325,"bloqueado":false},{"codigo":"E1801500","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286","secao":500.0,"preco_m":446.592644,"preco_min":446.592644,"bloqueado":false},{"codigo":"F1802004","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":1.5,"preco_m":3.409552,"preco_min":3.409552,"bloqueado":false},{"codigo":"F1802005","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":2.5,"preco_m":5.23952,"preco_min":5.23952,"bloqueado":false},{"codigo":"F1802006","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":4.0,"preco_m":7.966243,"preco_min":7.966243,"bloqueado":false},{"codigo":"F1802007","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":6.0,"preco_m":11.308989,"preco_min":11.308989,"bloqueado":false},{"codigo":"F1802010","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":10.0,"preco_m":18.871154,"preco_min":18.871154,"bloqueado":false},{"codigo":"F1802016","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":16.0,"preco_m":28.750642,"preco_min":28.750642,"bloqueado":false},{"codigo":"F1802025","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":25.0,"preco_m":44.96038,"preco_min":44.96038,"bloqueado":false},{"codigo":"F1802035","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":35.0,"preco_m":64.034344,"preco_min":64.034344,"bloqueado":false},{"codigo":"F1802050","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 2 CONDUTORES","secao":50.0,"preco_m":90.548962,"preco_min":90.548962,"bloqueado":false},{"codigo":"F1803004","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":1.5,"preco_m":4.694055,"preco_min":4.694055,"bloqueado":false},{"codigo":"F1803005","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":2.5,"preco_m":7.410667,"preco_min":7.410667,"bloqueado":false},{"codigo":"F1803006","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":4.0,"preco_m":11.28973,"preco_min":11.28973,"bloqueado":false},{"codigo":"F1803007","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":6.0,"preco_m":16.167289,"preco_min":16.167289,"bloqueado":false},{"codigo":"F1803010","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":10.0,"preco_m":27.140085,"preco_min":27.140085,"bloqueado":false},{"codigo":"F1803016","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":16.0,"preco_m":41.72647,"preco_min":41.72647,"bloqueado":false},{"codigo":"F1803025","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":25.0,"preco_m":65.197099,"preco_min":65.197099,"bloqueado":false},{"codigo":"F1803035","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":35.0,"preco_m":93.020524,"preco_min":93.020524,"bloqueado":false},{"codigo":"F1803050","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 3 CONDUTORES","secao":50.0,"preco_m":132.087126,"preco_min":132.087126,"bloqueado":false},{"codigo":"F1804004","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":1.5,"preco_m":6.116138,"preco_min":6.116138,"bloqueado":false},{"codigo":"F1804005","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":2.5,"preco_m":9.618727,"preco_min":9.618727,"bloqueado":false},{"codigo":"F1804006","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":4.0,"preco_m":14.736388,"preco_min":14.736388,"bloqueado":false},{"codigo":"F1804007","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":6.0,"preco_m":21.266396,"preco_min":21.266396,"bloqueado":false},{"codigo":"F1804010","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":10.0,"preco_m":35.746653,"preco_min":35.746653,"bloqueado":false},{"codigo":"F1804016","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":16.0,"preco_m":54.910642,"preco_min":54.910642,"bloqueado":false},{"codigo":"F1804025","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":25.0,"preco_m":85.809073,"preco_min":85.809073,"bloqueado":false},{"codigo":"F1804035","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":35.0,"preco_m":122.540807,"preco_min":122.540807,"bloqueado":false},{"codigo":"F1804050","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 4 CONDUTORES","secao":50.0,"preco_m":174.502991,"preco_min":174.502991,"bloqueado":false},{"codigo":"G1805004","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 5 CONDUTORES","secao":1.5,"preco_m":7.500744,"preco_min":7.500744,"bloqueado":false},{"codigo":"G1805005","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 5 CONDUTORES","secao":2.5,"preco_m":11.851969,"preco_min":11.851969,"bloqueado":false},{"codigo":"G1805006","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 5 CONDUTORES","secao":4.0,"preco_m":18.30191,"preco_min":18.30191,"bloqueado":false},{"codigo":"G1805007","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 5 CONDUTORES","secao":6.0,"preco_m":26.326076,"preco_min":26.326076,"bloqueado":false},{"codigo":"G1805010","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 5 CONDUTORES","secao":10.0,"preco_m":44.31692,"preco_min":44.31692,"bloqueado":false},{"codigo":"G1805016","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 5 CONDUTORES","secao":16.0,"preco_m":68.31231,"preco_min":68.31231,"bloqueado":false},{"codigo":"G1805025","familia":"Cabo HEPR Flex 0,6/1kV NBR 7286 - 5 CONDUTORES","secao":25.0,"preco_m":106.725053,"preco_min":106.725053,"bloqueado":false},{"codigo":"E1802004","familia":"Cabo PP 500V NBR NM247-5 - 2 CONDUTORES","secao":1.5,"preco_m":3.133623,"preco_min":3.133623,"bloqueado":false},{"codigo":"E1802005","familia":"Cabo PP 500V NBR NM247-5 - 2 CONDUTORES","secao":2.5,"preco_m":5.146297,"preco_min":5.146297,"bloqueado":false},{"codigo":"E1802006","familia":"Cabo PP 500V NBR NM247-5 - 2 CONDUTORES","secao":4.0,"preco_m":7.852021,"preco_min":7.852021,"bloqueado":false},{"codigo":"E1802007","familia":"Cabo PP 500V NBR NM247-5 - 2 CONDUTORES","secao":6.0,"preco_m":11.320853,"preco_min":11.320853,"bloqueado":false},{"codigo":"E1804004","familia":"Cabo PP 500V NBR NM247-5 - 4 CONDUTORES","secao":1.5,"preco_m":5.788113,"preco_min":5.788113,"bloqueado":false},{"codigo":"E1804005","familia":"Cabo PP 500V NBR NM247-5 - 4 CONDUTORES","secao":2.5,"preco_m":9.465799,"preco_min":9.465799,"bloqueado":false},{"codigo":"E1804006","familia":"Cabo PP 500V NBR NM247-5 - 4 CONDUTORES","secao":4.0,"preco_m":14.708248,"preco_min":14.708248,"bloqueado":false},{"codigo":"E1804007","familia":"Cabo PP 500V NBR NM247-5 - 4 CONDUTORES","secao":6.0,"preco_m":21.223308,"preco_min":21.223308,"bloqueado":false},{"codigo":"E1803004","familia":"Cabo PP 500V NBR NM247-5 -3 CONDUTORES","secao":1.5,"preco_m":4.425326,"preco_min":4.425326,"bloqueado":false},{"codigo":"E1803005","familia":"Cabo PP 500V NBR NM247-5 -3 CONDUTORES","secao":2.5,"preco_m":7.288311,"preco_min":7.288311,"bloqueado":false},{"codigo":"E1803006","familia":"Cabo PP 500V NBR NM247-5 -3 CONDUTORES","secao":4.0,"preco_m":11.213696,"preco_min":11.213696,"bloqueado":false},{"codigo":"E1803007","familia":"Cabo PP 500V NBR NM247-5 -3 CONDUTORES","secao":6.0,"preco_m":16.231445,"preco_min":16.231445,"bloqueado":false},{"codigo":"H0201050","familia":"Cabo de Cobre Nu - NBR 5349/ NM 280","secao":50.0,"preco_m":41.908605,"preco_min":41.908605,"bloqueado":false},{"codigo":"H0401010","familia":"Cabo de Cobre Nu - NBR 6254","secao":10.0,"preco_m":8.924968,"preco_min":8.924968,"bloqueado":false},{"codigo":"H0401016","familia":"Cabo de Cobre Nu - NBR 6254","secao":16.0,"preco_m":13.945262,"preco_min":13.945262,"bloqueado":false},{"codigo":"H0401025","familia":"Cabo de Cobre Nu - NBR 6254","secao":25.0,"preco_m":20.476856,"preco_min":20.476856,"bloqueado":false},{"codigo":"H0401035","familia":"Cabo de Cobre Nu - NBR 6254","secao":35.0,"preco_m":30.158439,"preco_min":30.158439,"bloqueado":false},{"codigo":"H0601070","familia":"Cabo de Cobre Nu - NBR 6254","secao":70.0,"preco_m":59.447681,"preco_min":59.447681,"bloqueado":false},{"codigo":"H0401095","familia":"Cabo de Cobre Nu - NBR 6254","secao":95.0,"preco_m":81.907424,"preco_min":81.907424,"bloqueado":false},{"codigo":"H0601095","familia":"Cabo de Cobre Nu - NBR 6254","secao":95.0,"preco_m":82.669101,"preco_min":82.669101,"bloqueado":false},{"codigo":"H0601120","familia":"Cabo de Cobre Nu - NBR 6254","secao":120.0,"preco_m":110.378074,"preco_min":110.378074,"bloqueado":false},{"codigo":"H0401120","familia":"Cabo de Cobre Nu - NBR 6254","secao":120.0,"preco_m":111.239542,"preco_min":111.239542,"bloqueado":false},{"codigo":"H0601150","familia":"Cabo de Cobre Nu - NBR 6254","secao":150.0,"preco_m":130.510186,"preco_min":130.510186,"bloqueado":false},{"codigo":"H0601185","familia":"Cabo de Cobre Nu - NBR 6254","secao":185.0,"preco_m":162.565502,"preco_min":162.565502,"bloqueado":false},{"codigo":"B0101003","familia":"Cabo Flexível 450/750V NM-247 Classe 4","secao":1.0,"preco_m":0.792591,"preco_min":0.792591,"bloqueado":true},{"codigo":"B0101300","familia":"Cabo Flexível 450/750V NM-247 Classe 4","secao":300.0,"preco_m":244.940853,"preco_min":244.940853,"bloqueado":true},{"codigo":"B0101400","familia":"Cabo Flexível 450/750V NM-247 Classe 4","secao":400.0,"preco_m":320.95698,"preco_min":320.95698,"bloqueado":true},{"codigo":"E1802022","familia":"Cabo HEPR Flex 0,6/1kV (multipolar) - 2 CONDUTORES","secao":2.0,"preco_m":3.08466,"preco_min":3.08466,"bloqueado":true},{"codigo":"B0202003","familia":"Cabo PP 500V NBR NM247-5","secao":1.0,"preco_m":1.5909,"preco_min":1.5909,"bloqueado":true},{"codigo":"B0203003","familia":"Cabo PP 500V NBR NM247-5","secao":1.0,"preco_m":2.38635,"preco_min":2.38635,"bloqueado":true},{"codigo":"B0202022","familia":"Cabo PP 500V NBR NM247-5","secao":2.0,"preco_m":3.08466,"preco_min":3.08466,"bloqueado":true},{"codigo":"B0203022","familia":"Cabo PP 500V NBR NM247-5","secao":2.0,"preco_m":4.62699,"preco_min":4.62699,"bloqueado":true},{"codigo":"H0601240","familia":"Cabo de Cobre Nu NBR 6524","secao":240.0,"preco_m":218.74814,"preco_min":218.74814,"bloqueado":true}];
+const CFG = {"slug": "ultra", "tema": "azul", "juros_mes_pct": 2.3, "juros_composto": true, "carencia_dias": 30, "validade_dias": 7, "cores": ["PRETO", "AZUL", "VERDE", "VERMELHO", "AMARELO", "BRANCO"], "formas_pagamento": ["À vista", "28 dias", "30 dias", "30/45 dias", "30/60 dias", "30/60/90 dias", "Personalizado"], "emissor": {"marca": "ULTRA SOLDAS", "sub": "Ferramentas, EPIs · Fios e Cabos Elétricos", "cnpj": "", "contato": ""}, "cliente_default": {"razao": "", "cnpj": ""}, "cnpj_api_token": ""};
+const LS_KEY = 'gerar_orc_ultra_v1';
+const $ = (s) => document.querySelector(s);
+
+const COBRE_OFICIAL = (CFG.precos_mp && CFG.precos_mp.cobre) || 0;
+let cobreAtual = COBRE_OFICIAL;   // R$/kg do cobre em uso (gestor pode mudar)
+let margemGlobal = 0;             // % de margem sobre o piso aplicada a todos os itens
+
+const fmt2 = (n) => n.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const fmt4 = (n) => n.toLocaleString('pt-BR', {minimumFractionDigits: 4, maximumFractionDigits: 4});
+const brl = (n) => 'R$ ' + fmt2(n);
+
+const COR_HEX = {PRETO:'#1f2937', AZUL:'#2563eb', VERDE:'#16a34a', VERMELHO:'#dc2626',
+                 AMARELO:'#facc15', BRANCO:'#ffffff', CINZA:'#9ca3af'};
+
+let itens = [];   // {codigo, cor, metros}
+let clienteExtra = {};   // dados puxados do CNPJ (municipio, uf, endereço...)
+
+// ---------- consulta CNPJ (BrasilAPI, público) ----------
+function soDigitos(s) { return (s || '').replace(/\D/g, '').slice(0, 14); }
+function formatCNPJ(d) {
+  d = soDigitos(d);
+  let o = '';
+  for (let i = 0; i < d.length; i++) {
+    if (i === 2 || i === 5) o += '.'; else if (i === 8) o += '/'; else if (i === 12) o += '-';
+    o += d[i];
+  }
+  return o;
+}
+function setCnpjStatus(cls, txt) {
+  const st = $('#cnpj-status'); st.className = 'cnpj-status' + (cls ? ' ' + cls : ''); st.textContent = txt || '';
+}
+let cnpjBuscado = '';
+
+// Fonte 1: CNPJá. Com token (config) consulta a Receita em TEMPO REAL
+// (strategy=REGISTRATION); sem token usa a base aberta (grátis, atualizada
+// com frequência e com data `updated`).
+async function viaCnpja(d) {
+  const token = (CFG.cnpj_api_token || '').trim();
+  const url = token ? 'https://api.cnpja.com/office/' + d + '?strategy=REGISTRATION'
+                    : 'https://open.cnpja.com/office/' + d;
+  const r = await fetch(url, token ? {headers: {Authorization: token}} : {});
+  if (r.status === 404) { const e = new Error('nf'); e.notFound = true; throw e; }
+  if (!r.ok) throw new Error('cnpja ' + r.status);
+  const j = await r.json(); const a = j.address || {};
+  return {
+    nome: (j.company && j.company.name) || j.alias || '',
+    situacao: (j.status && j.status.text) || '',
+    updated: j.updated || '', tempoReal: !!token,
+    extra: {fantasia: j.alias || '', logradouro: a.street || '', numero: a.number || '',
+      bairro: a.district || '', municipio: a.city || '', uf: a.state || '', cep: a.zip || ''},
+  };
+}
+// Fonte 2 (reserva): BrasilAPI.
+async function viaBrasilapi(d) {
+  const r = await fetch('https://brasilapi.com.br/api/cnpj/v1/' + d);
+  if (r.status === 404) { const e = new Error('nf'); e.notFound = true; throw e; }
+  if (!r.ok) throw new Error('brasilapi ' + r.status);
+  const j = await r.json();
+  return {
+    nome: j.razao_social || j.nome_fantasia || '',
+    situacao: j.descricao_situacao_cadastral || '', updated: '', tempoReal: false,
+    extra: {fantasia: j.nome_fantasia || '', logradouro: j.logradouro || '', numero: j.numero || '',
+      bairro: j.bairro || '', municipio: j.municipio || '', uf: j.uf || '', cep: j.cep || ''},
+  };
+}
+async function lookupCNPJ(d) {
+  setCnpjStatus('loading', '· buscando…');
+  try {
+    let res;
+    try { res = await viaCnpja(d); }
+    catch (e1) { if (e1 && e1.notFound) throw e1; res = await viaBrasilapi(d); }
+    if (!res.nome && !res.extra.municipio) { setCnpjStatus('erro', '· CNPJ não encontrado'); return; }
+    if (res.nome) $('#cli-razao').value = res.nome;
+    clienteExtra = res.extra;
+    let nota = res.tempoReal ? ' (tempo real)' : '';
+    if (!res.tempoReal && res.updated) { const dt = new Date(res.updated); if (!isNaN(dt)) nota = ' · dados de ' + dt.toLocaleDateString('pt-BR'); }
+    const local = res.extra.municipio ? res.extra.municipio + '/' + res.extra.uf : 'encontrado';
+    const ativa = !res.situacao || /ativ/i.test(res.situacao);
+    setCnpjStatus(ativa ? 'ok' : 'off', (ativa ? '· ✓ ' : '· ⚠ ' + res.situacao + ' · ') + local + nota);
+    render();
+  } catch (e) {
+    if (e && e.notFound) { setCnpjStatus('erro', '· CNPJ não encontrado'); return; }
+    setCnpjStatus('off', '· sem conexão — preencha manual');
+  }
+}
+
+function rotulo(p) {
+  return p.codigo + ' — ' + p.familia + (p.secao ? ' — ' + String(p.secao).replace('.', ',') + ' mm²' : '');
+}
+function descDoc(p, cor) {
+  return p.familia + (p.secao ? ' 1x' + String(p.secao).replace('.', ',') + ' mm²' : '') + ' ' + cor;
+}
+
+// ---------- forma de pagamento / juros ----------
+function diasParcelas() {
+  const sel = $('#forma-pagto').value;
+  let txt = sel;
+  if (sel === 'Personalizado') txt = $('#pagto-custom').value || '';
+  if (/vista/i.test(txt)) return [0];
+  const dias = (txt.match(/\d+/g) || []).map(Number).filter(d => d >= 0 && d <= 720);
+  return dias.length ? dias : [0];
+}
+function formaPagtoTexto() {
+  const sel = $('#forma-pagto').value;
+  if (sel === 'Personalizado') {
+    const d = diasParcelas();
+    return d.length === 1 && d[0] === 0 ? 'À vista' : d.join('/') + ' dias';
+  }
+  return sel;
+}
+
+function round2(n) { return Math.round(n * 100) / 100; }
+function entradaPct() {
+  const v = parseFloat(String($('#entrada-pct').value || '0').replace(',', '.')) || 0;
+  return Math.max(0, Math.min(100, v));
+}
+
+// Plano de pagamento: ENTRADA à vista (sem juros) + PARCELAS IGUAIS sobre o
+// saldo financiado. Juros aplicado de forma correta = valor presente (sistema
+// Price generalizado): a soma do VP das parcelas (cada uma descontada à taxa
+// até o seu vencimento) = saldo financiado. Parcelas todas iguais; os centavos
+// de arredondamento entram na ÚLTIMA parcela.
+function planoPagamento(totalAVista) {
+  const dias = diasParcelas();
+  const aVista = dias.length === 1 && dias[0] === 0;
+  const taxa = CFG.juros_mes_pct / 100;
+  const composto = CFG.juros_composto !== false;
+  if (aVista) return {entrada: 0, financiado: totalAVista, parcelas: [], totalAPrazo: round2(totalAVista), valorParcela: 0, juros: 0};
+
+  const E = round2(totalAVista * entradaPct() / 100);   // entrada à vista (sem juros)
+  const P = round2(totalAVista - E);                     // saldo financiado
+  const N = dias.length;
+  const meses = dias.map(d => Math.max(0, d - CFG.carencia_dias) / 30);
+  const somaVP = meses.reduce((s, t) => s + (composto ? 1 / Math.pow(1 + taxa, t) : 1 / (1 + taxa * t)), 0);
+  const Vexato = somaVP > 0 ? P / somaVP : P / N;        // parcela igual (valor presente)
+  const totalParc = round2(N * Vexato);                  // soma das parcelas = P + juros
+  const Vr = round2(Vexato);
+  const parcelas = dias.map((d, k) => ({
+    n: k + 1, dias: d,
+    valor: (k < N - 1) ? Vr : round2(totalParc - Vr * (N - 1)),   // última ajusta centavos
+  }));
+  return {entrada: E, financiado: P, parcelas, totalAPrazo: round2(E + totalParc), valorParcela: Vr, juros: round2(totalParc - P)};
+}
+
+// piso de preço a partir do custo de MP (espelha preco_piso do build)
+function pisoDe(custo) {
+  const pr = CFG.precificacao || {};
+  const x = parseFloat(pr.margem_final_minima_pct) || 0;
+  if (custo <= 0 || x <= 0) return custo;
+  if ((pr.piso_modo || 'margem') === 'markup') return custo * (1 + x / 100);
+  return x < 100 ? custo / (1 - x / 100) : custo;
+}
+// recalcula preço de TODOS os itens para um novo R$/kg de cobre (gestor)
+function recomputaCobre(novoCobre) {
+  cobreAtual = novoCobre;
+  CATALOGO.forEach(p => {
+    if (p.cobre_kg == null || p.outras_mp == null) return;   // sem driver de custo → não recalcula
+    const custo = p.cobre_kg * novoCobre + p.outras_mp;
+    const piso = custo > 0 ? pisoDe(custo) : 0;
+    const venda = custo > 0 ? Math.max(custo * (1 + (p.markup || 0) / 100), piso) : 0;
+    p.preco_min = Math.round(piso * 1e6) / 1e6;
+    p.preco_m = Math.round(venda * 1e6) / 1e6;
+  });
+  // reancora overrides do vendedor que ficaram abaixo do novo piso (evita preço-fantasma se o cobre baixar depois)
+  itens.forEach(it => {
+    if (it.precoBase != null) {
+      const p = CATALOGO.find(c => c.codigo === it.codigo);
+      if (p && p.preco_min && it.precoBase < p.preco_min) it.precoBase = p.preco_min;
+    }
+  });
+}
+// preço sugerido = piso + margem global do orçamento (0% = piso)
+function precoSugerido(p) {
+  const base = (p.preco_min != null ? p.preco_min : p.preco_m) || 0;
+  return Math.round(base * (1 + margemGlobal / 100) * 1e6) / 1e6;
+}
+// preço-base efetivo do item (à vista): override do vendedor com piso silencioso
+function unitBaseDe(it, p) {
+  let u = (it.precoBase != null && it.precoBase > 0) ? it.precoBase : precoSugerido(p);
+  if (p.preco_min && u < p.preco_min) u = p.preco_min;   // piso de margem invisível
+  return u;
+}
+
+// ---------- estado / cálculo ----------
+function calc() {
+  let subtotal = 0;
+  itens = itens.filter(it => CATALOGO.some(c => c.codigo === it.codigo));   // descarta item de catálogo antigo (evita quebrar a tela)
+  const linhas = itens.map(it => {
+    const p = CATALOGO.find(c => c.codigo === it.codigo);
+    const unitBase = unitBaseDe(it, p);
+    const totalBase = round2(unitBase * it.metros);
+    subtotal += totalBase;
+    return {...it, p, unitBase, totalBase};
+  });
+  subtotal = round2(subtotal);
+  const plano = planoPagamento(subtotal);
+  return {linhas, subtotal, plano, total: plano.totalAPrazo};
+}
+
+function salvar() {
+  localStorage.setItem(LS_KEY, JSON.stringify({
+    itens, clienteExtra,
+    cliente: {razao: $('#cli-razao').value, cnpj: $('#cli-cnpj').value},
+    num: $('#orc-num').value, validade: $('#orc-validade').value,
+    forma: $('#forma-pagto').value, custom: $('#pagto-custom').value,
+    entrada: $('#entrada-pct').value, obs: $('#orc-obs').value,
+    margem: margemGlobal, cobre: cobreAtual,
+  }));
+}
+
+function descCurta(p) {
+  return p.familia + (p.secao ? ' · ' + String(p.secao).replace('.', ',') + ' mm²' : '');
+}
+function fmtEdit(n) { return n.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 4}); }
+function render() {
+  const c = calc();
+  $('#itens-lista').innerHTML = c.linhas.map((l, i) =>
+    `<div class="item-card">
+       <span class="ic-cor" style="background:${COR_HEX[l.cor] || '#fff'}"></span>
+       <div class="ic-main">
+         <div class="ic-nome">${descCurta(l.p)}</div>
+         <div class="ic-meta">${l.cor}</div>
+       </div>
+       <label class="ic-campo" title="preço por metro (editável)"><span>R$/m</span>
+         <input type="text" inputmode="decimal" class="ic-preco" value="${fmtEdit(l.unitBase)}" onchange="mudarPreco(${i}, this.value)"></label>
+       <label class="ic-campo" title="metros"><span>m</span>
+         <input type="number" class="ic-qtd" min="1" value="${l.metros}" onchange="mudarQtd(${i}, this.value)"></label>
+       <span class="ic-total">${brl(l.totalBase)}</span>
+       <button class="ic-del" onclick="removerItem(${i})" title="remover">×</button>
+     </div>`
+  ).join('') || '<div class="itens-vazio">Nenhum item ainda — busque um produto acima.</div>';
+  $('#resumo-total').textContent = brl(c.subtotal);
+  renderDoc(c);
+  salvar();
+}
+// preço editável (à vista): vendedor digita; piso de margem aplicado em silêncio.
+function mudarPreco(i, v) {
+  const p = CATALOGO.find(c => c.codigo === itens[i].codigo);
+  let base = parseFloat(String(v).replace(/\./g, '').replace(',', '.')) || 0;
+  if (p.preco_min && base < p.preco_min) base = p.preco_min;   // piso silencioso
+  itens[i].precoBase = base;
+  render();
+}
+
+// ---------- documento (PDF) ----------
+function renderDoc(c) {
+  const hoje = new Date();
+  const vDias = parseInt($('#orc-validade').value) || CFG.validade_dias;
+  const validade = new Date(hoje.getTime() + vDias * 86400000);
+  const num = $('#orc-num').value || 'ORC-S/N';
+  const razao = $('#cli-razao').value || '—';
+  const cnpj = $('#cli-cnpj').value;
+  const obs = $('#orc-obs').value;
+  const plano = c.plano;
+
+  // itens à vista (margem do vendedor); o financiamento vai no plano de parcelas
+  const rows = c.linhas.map((l, i) =>
+    `<tr><td class="n">${i + 1}</td><td class="cod">${l.codigo}</td>` +
+    `<td>${descDoc(l.p, '')}</td>` +
+    `<td><span class="cor-dot" style="background:${COR_HEX[l.cor] || '#fff'}"></span>${l.cor}</td>` +
+    `<td class="num">${l.metros.toLocaleString('pt-BR')}</td><td>MT</td>` +
+    `<td class="num">R$ ${fmt4(l.unitBase)}</td>` +
+    `<td class="num strong">${brl(l.totalBase)}</td></tr>`
+  ).join('');
+
+  // plano de pagamento: entrada à vista (s/ juros) + parcelas IGUAIS. Sem "juros".
+  const temPlano = plano.parcelas.length > 0 || plano.entrada > 0;
+  const entradaRow = plano.entrada > 0
+    ? `<tr><td>Entrada</td><td>à vista · ${hoje.toLocaleDateString('pt-BR')}</td><td class="num strong">${brl(plano.entrada)}</td></tr>` : '';
+  const parcRows = plano.parcelas.map((pp) => {
+    const venc = pp.dias > 0 ? new Date(hoje.getTime() + pp.dias * 86400000) : hoje;
+    return `<tr><td>${pp.n}/${plano.parcelas.length}</td>` +
+      `<td>${pp.dias === 0 ? 'à vista' : pp.dias + ' dias'} · ${venc.toLocaleDateString('pt-BR')}</td>` +
+      `<td class="num strong">${brl(pp.valor)}</td></tr>`;
+  }).join('');
+  const aPrazoRow = (plano.totalAPrazo > c.subtotal + 0.005)
+    ? `<tr class="tot-prazo"><td colspan="2">Total a prazo</td><td class="num">${brl(plano.totalAPrazo)}</td></tr>` : '';
+  const parcelasHtml = temPlano ? `
+<h2>Pagamento</h2>
+<table class="doc-itens doc-parcelas">
+  <thead><tr><th>Parcela</th><th>Vencimento</th><th class="num">Valor</th></tr></thead>
+  <tbody>${entradaRow}${parcRows}${aPrazoRow}</tbody>
+</table>` : '';
+
+  const forma = resumoForma(plano);
+  const totalLabel = (plano.totalAPrazo > c.subtotal + 0.005) ? 'Total à vista' : 'Total';
+
+  const marca = (CFG.emissor.marca || '').trim();
+  const emCnpj = (CFG.emissor.cnpj || '').trim();
+  const emContato = (CFG.emissor.contato || '').trim();
+  const emExtra = (emCnpj ? `<div class="em-info">CNPJ: ${emCnpj}</div>` : '') +
+                  (emContato ? `<div class="em-info">${emContato}</div>` : '');
+  const brandHtml = (marca
+    ? `<div class="logo">${marca}</div><div class="sub">${CFG.emissor.sub}</div>`
+    : `<div class="logo-generico">ORÇAMENTO</div><div class="sub">${CFG.emissor.sub}</div>`) + emExtra;
+
+  $('#doc').innerHTML = `
+<header>
+  <div class="brand">${brandHtml}</div>
+  <div class="doc-meta">
+    <div class="numero">Nº ${num}</div>
+    <div class="label">Emitido em</div><div>${hoje.toLocaleDateString('pt-BR')}</div>
+    <div class="label">Válido até</div><div>${validade.toLocaleDateString('pt-BR')} (${vDias} dias)</div>
+  </div>
+</header>
+<h2>Cliente</h2>
+<div class="cliente">
+  <div class="razao">${razao}</div>
+  ${(() => {
+    const ce = clienteExtra || {};
+    const local = ce.municipio ? ce.municipio + (ce.uf ? '/' + ce.uf : '') : '';
+    const ender = [ce.logradouro, ce.numero].filter(Boolean).join(', ') + (ce.bairro ? ' · ' + ce.bairro : '');
+    const linha1 = [cnpj ? '<strong>CNPJ:</strong> ' + cnpj : '', local].filter(Boolean).join(' &nbsp;·&nbsp; ');
+    const linha2 = ender.replace(/^,\s*/, '').trim();
+    return (linha1 ? `<div class="meta">${linha1}</div>` : '') +
+           (linha2 ? `<div class="meta">${linha2}${ce.cep ? ' · CEP ' + ce.cep : ''}</div>` : '');
+  })()}
+</div>
+<h2>Itens</h2>
+<table class="doc-itens">
+  <thead><tr><th>#</th><th>Código</th><th>Descrição</th><th>Cor</th>
+    <th class="num">Qtd</th><th>Un.</th><th class="num">Preço Unit.</th><th class="num">Total</th></tr></thead>
+  <tbody>${rows || '<tr><td colspan="8" style="text-align:center;color:#9ca3af;padding:14px;">—</td></tr>'}</tbody>
+</table>
+<div class="totals"><table>
+  <tr class="grand"><td>${totalLabel}</td><td style="text-align:right">${brl(c.subtotal)}</td></tr>
+</table></div>
+${parcelasHtml}
+<h2>Condições</h2>
+<div class="condicoes cond2">
+  <div class="cond-box"><div class="label">Pagamento</div><div class="value">${forma}</div></div>
+  <div class="cond-box"><div class="label">Validade da proposta</div><div class="value">${validade.toLocaleDateString('pt-BR')}</div></div>
+</div>
+<div class="obs"><h3>Observações</h3>
+  ${obs ? obs + '<br>' : ''}
+  Preços em Reais (R$). Sujeito a disponibilidade de estoque e aprovação de crédito.
+</div>
+<div class="assinatura">
+  <div class="ass-box">${(marca ? marca + ' ' : '') + CFG.emissor.sub}</div>
+  <div class="ass-box">${razao}</div>
+</div>
+<footer>${(marca ? marca + ' · ' : '')}Orçamento ${num} · ${hoje.toLocaleDateString('pt-BR')}</footer>`;
+}
+
+// ---------- itens ----------
+function mudarQtd(i, v) { itens[i].metros = Math.max(1, parseInt(v) || 1); render(); }
+function removerItem(i) { itens.splice(i, 1); render(); }
+function addItem(codigo, cor, metros) {
+  const p = CATALOGO.find(c => c.codigo === codigo);
+  if (p && p.bloqueado) { alert('Produto bloqueado (sem preço validado) — não pode entrar no orçamento ainda.'); return; }
+  const ja = itens.find(it => it.codigo === codigo && it.cor === cor);
+  if (ja) ja.metros += metros; else itens.push({codigo, cor, metros});
+  render();
+}
+
+// ---------- busca ----------
+let selecionado = null, idxAtivo = -1;
+function filtrar(q) {
+  const termos = q.toLowerCase().replace(/,/g, '.').split(/\s+/).filter(Boolean);
+  if (!termos.length) return [];
+  return CATALOGO.filter(p => {
+    const alvo = rotulo(p).toLowerCase().replace(/,/g, '.');
+    return termos.every(t => alvo.includes(t));
+  }).slice(0, 30);
+}
+function renderSug(lista) {
+  const box = $('#lista-sugestoes');
+  if (!lista.length) { box.style.display = 'none'; return; }
+  box.innerHTML = lista.map((p, i) =>
+    `<div data-cod="${p.codigo}" class="${i === idxAtivo ? 'ativo' : ''}${p.bloqueado ? ' bloq' : ''}">${rotulo(p)} · ${p.bloqueado ? '🔒 bloqueado' : '<b>' + fmt4(precoSugerido(p)) + '/m</b>'}</div>`).join('');
+  box.style.display = 'block';
+  box.querySelectorAll('div').forEach(d => d.onclick = () => escolher(d.dataset.cod));
+}
+function escolher(cod) {
+  const p = CATALOGO.find(c => c.codigo === cod);
+  if (p && p.bloqueado) { alert('Produto bloqueado (sem preço validado) — não pode entrar no orçamento ainda.'); return; }
+  selecionado = cod;
+  $('#busca-prod').value = rotulo(p);
+  $('#lista-sugestoes').style.display = 'none';
+}
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+$('#busca-prod').addEventListener('input', debounce(e => {
+  selecionado = null; idxAtivo = -1; renderSug(filtrar(e.target.value));
+}, 120));
+$('#busca-prod').addEventListener('keydown', e => {
+  const lista = filtrar($('#busca-prod').value);
+  if (e.key === 'ArrowDown') { idxAtivo = Math.min(idxAtivo + 1, lista.length - 1); renderSug(lista); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { idxAtivo = Math.max(idxAtivo - 1, 0); renderSug(lista); e.preventDefault(); }
+  else if (e.key === 'Enter') {
+    if (idxAtivo >= 0 && lista[idxAtivo]) escolher(lista[idxAtivo].codigo);
+    else if (lista.length === 1) escolher(lista[0].codigo);
+    $('#btn-add').click(); e.preventDefault();
+  }
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('#busca-prod') && !e.target.closest('#lista-sugestoes'))
+    $('#lista-sugestoes').style.display = 'none';
+});
+
+$('#btn-add').onclick = () => {
+  if (!selecionado) {
+    const lista = filtrar($('#busca-prod').value);
+    if (lista.length === 1) selecionado = lista[0].codigo;
+  }
+  if (!selecionado) { alert('Selecione um produto da lista de sugestões.'); return; }
+  addItem(selecionado, $('#sel-cor').value, Math.max(1, parseInt($('#qtd-metros').value) || 1));
+  $('#busca-prod').value = ''; selecionado = null;
+};
+$('#btn-limpar').onclick = () => { if (confirm('Limpar todos os itens?')) { itens = []; render(); } };
+$('#btn-pdf').onclick = () => window.print();
+$('#btn-toggle-preview').onclick = () => document.querySelector('.col-preview').classList.toggle('colapsado');
+
+// ---------- margem global + cobre (gestor) ----------
+function atualizaCobreLbl() {
+  const a = $('#cobre-atual-lbl'); if (a) a.textContent = 'R$ ' + fmt2(cobreAtual);
+  const o = $('#cobre-oficial-lbl'); if (o) o.textContent = fmt2(COBRE_OFICIAL);
+  const f = $('#cobre-flag'); if (f) f.textContent = (Math.abs(cobreAtual - COBRE_OFICIAL) > 0.001) ? '· ALTERADO (não oficial)' : '';
+}
+$('#margem-global').addEventListener('input', e => {
+  margemGlobal = Math.max(0, parseFloat(String(e.target.value).replace(',', '.')) || 0);
+  render();
+});
+// SHA-256 em JS puro (não usa Web Crypto, que pode faltar em arquivo local file://).
+// Confere bit a bit com hashlib.sha256 do Python. Senha é UTF-8 antes do hash.
+function sha256hex(ascii) {
+  function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+  var mP = Math.pow, mW = mP(2, 32), r = '', w = [];
+  var L = ascii.length * 8;
+  var h = sha256hex.h = sha256hex.h || [], k = sha256hex.k = sha256hex.k || [];
+  var pc = k.length, ic = {};
+  for (var c = 2; pc < 64; c++) {
+    if (!ic[c]) {
+      for (var i = 0; i < 313; i += c) ic[i] = c;
+      h[pc] = (mP(c, .5) * mW) | 0; k[pc++] = (mP(c, 1 / 3) * mW) | 0;
+    }
+  }
+  ascii += '\x80';
+  while (ascii.length % 64 - 56) ascii += '\x00';
+  for (var i = 0; i < ascii.length; i++) {
+    var j = ascii.charCodeAt(i);
+    if (j >> 8) return '';
+    w[i >> 2] |= j << ((3 - i) % 4) * 8;
+  }
+  w[w.length] = (L / mW) | 0; w[w.length] = L;
+  for (var j = 0; j < w.length;) {
+    var ww = w.slice(j, j += 16), oh = h;
+    h = h.slice(0, 8);
+    for (var i = 0; i < 64; i++) {
+      var w15 = ww[i - 15], w2 = ww[i - 2], a = h[0], e = h[4];
+      var t1 = h[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & h[5]) ^ ((~e) & h[6])) + k[i]
+        + (ww[i] = (i < 16) ? ww[i] : (ww[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3))
+          + ww[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+      var t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & h[1]) ^ (a & h[2]) ^ (h[1] & h[2]));
+      h = [(t1 + t2) | 0].concat(h); h[4] = (h[4] + t1) | 0;
+    }
+    for (var i = 0; i < 8; i++) h[i] = (h[i] + oh[i]) | 0;
+  }
+  for (var i = 0; i < 8; i++)
+    for (var j = 3; j + 1; j--) { var b = (h[i] >> (j * 8)) & 255; r += ((b < 16) ? 0 : '') + b.toString(16); }
+  return r;
+}
+function toUtf8(s) { return unescape(encodeURIComponent(String(s))); }
+function senhaOk(typed) {
+  const h = (CFG.gestor_hash || '');
+  if (!h) return true;   // sem hash no config = sem trava
+  return sha256hex(toUtf8(typed)) === h;
+}
+$('#btn-cobre-unlock').onclick = () => {
+  const s = prompt('Senha do gestor para ajustar o valor do cobre:');
+  if (s == null) return;
+  if (senhaOk(s)) {
+    $('#cobre-locked').style.display = 'none';
+    $('#cobre-unlocked').style.display = 'block';
+    $('#cobre-input').value = cobreAtual;
+  } else alert('Senha incorreta.');
+};
+$('#btn-cobre-apply').onclick = () => {
+  const v = parseFloat(String($('#cobre-input').value).replace(',', '.'));
+  if (!(v > 0)) { alert('Valor de cobre inválido.'); return; }
+  const dif = COBRE_OFICIAL > 0 ? (v - COBRE_OFICIAL) / COBRE_OFICIAL * 100 : 0;
+  if (!confirm('Aplicar cobre R$ ' + fmt2(v) + '/kg?\n(oficial: R$ ' + fmt2(COBRE_OFICIAL) + ' · ' + (dif >= 0 ? '+' : '') + dif.toFixed(1) + '%)\n\nRecalcula TODOS os preços da tela.')) return;
+  recomputaCobre(v); atualizaCobreLbl(); render();
+  $('#cobre-unlocked').style.display = 'none'; $('#cobre-locked').style.display = 'block';
+};
+$('#cobre-reset').onclick = (e) => {
+  e.preventDefault();
+  recomputaCobre(COBRE_OFICIAL); $('#cobre-input').value = COBRE_OFICIAL; atualizaCobreLbl(); render();
+};
+
+// resumo curto da forma de pagamento (sem a palavra "juros")
+function resumoForma(plano) {
+  if (plano.parcelas.length === 0) return 'À vista';
+  const ent = plano.entrada > 0 ? brl(plano.entrada) + ' de entrada + ' : '';
+  return ent + plano.parcelas.length + '× de ' + brl(plano.valorParcela);
+}
+
+// ---------- exports ----------
+$('#btn-whats').onclick = () => {
+  const c = calc(); const pl = c.plano;
+  let txt = `*ORÇAMENTO ${$('#orc-num').value}*\n${$('#cli-razao').value}\n_${new Date().toLocaleDateString('pt-BR')}_\n\n`;
+  c.linhas.forEach(l => {
+    txt += `• ${descDoc(l.p, l.cor)}\n  ${l.metros.toLocaleString('pt-BR')} m × R$ ${fmt4(l.unitBase)} = *${brl(l.totalBase)}*\n`;
+  });
+  txt += `\n*TOTAL: ${brl(c.subtotal)}*\nPagamento: ${resumoForma(pl)}`;
+  if (pl.totalAPrazo > c.subtotal + 0.005) txt += `\nTotal a prazo: ${brl(pl.totalAPrazo)}`;
+  navigator.clipboard.writeText(txt).then(() => alert('Texto copiado!'));
+};
+$('#btn-csv').onclick = () => {
+  const c = calc(); const pl = c.plano;
+  const head = ['codigo', 'descricao', 'cor', 'metros', 'preco_m', 'total'];
+  const rows = c.linhas.map(l => [l.codigo, descDoc(l.p, ''), l.cor, l.metros, l.unitBase.toFixed(4), l.totalBase.toFixed(2)]);
+  rows.push([], ['', '', '', '', 'TOTAL À VISTA', c.subtotal.toFixed(2)], ['', '', '', '', 'pagamento', resumoForma(pl)]);
+  if (pl.totalAPrazo > c.subtotal + 0.005) rows.push(['', '', '', '', 'TOTAL A PRAZO', pl.totalAPrazo.toFixed(2)]);
+  const csv = head.join(';') + '\n' + rows.map(r => r.join(';')).join('\n');
+  const blob = new Blob(['﻿' + csv], {type: 'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = ($('#orc-num').value || 'orcamento') + '.csv'; a.click();
+};
+
+// ---------- init ----------
+$('#forma-pagto').addEventListener('change', () => {
+  $('#campo-pagto-custom').style.display = $('#forma-pagto').value === 'Personalizado' ? 'flex' : 'none';
+  render();
+});
+['cli-razao', 'orc-num', 'orc-validade', 'pagto-custom', 'entrada-pct', 'orc-obs'].forEach(id =>
+  document.getElementById(id).addEventListener('input', render));
+
+$('#cli-cnpj').addEventListener('input', (e) => {
+  const d = soDigitos(e.target.value);
+  e.target.value = formatCNPJ(d);
+  if (d.length < 14) { cnpjBuscado = ''; clienteExtra = {}; setCnpjStatus('', ''); }
+  render();
+  if (d.length === 14 && d !== cnpjBuscado) { cnpjBuscado = d; lookupCNPJ(d); }
+});
+
+(function init() {
+  let salvo = null;
+  try { salvo = JSON.parse(localStorage.getItem(LS_KEY)); } catch (e) {}
+  const agora = new Date();
+  const numAuto = 'ORC-' + agora.getFullYear() + String(agora.getMonth() + 1).padStart(2, '0') +
+    String(agora.getDate()).padStart(2, '0') + '-' + String(agora.getHours()).padStart(2, '0') + String(agora.getMinutes()).padStart(2, '0');
+  $('#cli-razao').value = (salvo && salvo.cliente && salvo.cliente.razao) || CFG.cliente_default.razao;
+  $('#cli-cnpj').value = (salvo && salvo.cliente && salvo.cliente.cnpj) || CFG.cliente_default.cnpj;
+  clienteExtra = (salvo && salvo.clienteExtra) || {};
+  $('#orc-num').value = (salvo && salvo.num) || numAuto;
+  $('#orc-validade').value = (salvo && salvo.validade) || CFG.validade_dias;
+  if (salvo && salvo.forma) $('#forma-pagto').value = salvo.forma;
+  $('#pagto-custom').value = (salvo && salvo.custom) || '';
+  $('#entrada-pct').value = (salvo && salvo.entrada) || '0';
+  $('#orc-obs').value = (salvo && salvo.obs) || '';
+  $('#campo-pagto-custom').style.display = $('#forma-pagto').value === 'Personalizado' ? 'flex' : 'none';
+  itens = (salvo && salvo.itens) || [];
+
+  margemGlobal = parseFloat((salvo && salvo.margem) || 0) || 0;
+  $('#margem-global').value = margemGlobal;
+  if (salvo && salvo.cobre && salvo.cobre > 0 && Math.abs(salvo.cobre - COBRE_OFICIAL) > 0.001) recomputaCobre(salvo.cobre);
+  atualizaCobreLbl();
+
+  // no celular, recolhe a prévia A4 por padrão (atrapalha a montagem)
+  if (window.matchMedia && window.matchMedia('(max-width: 600px)').matches)
+    document.querySelector('.col-preview').classList.add('colapsado');
+
+  // modo demo p/ teste visual: abrir com #demo na URL
+  if (location.hash === '#demo') {
+    $('#cli-razao').value = 'CLIENTE EXEMPLO LTDA';
+    itens = [
+      {codigo: 'B0101005', cor: 'AZUL', metros: 2000},
+      {codigo: 'B0101010', cor: 'PRETO', metros: 1000},
+      {codigo: 'E2401070', cor: 'VERDE', metros: 500},
+    ].filter(it => CATALOGO.some(c => c.codigo === it.codigo));
+    $('#forma-pagto').value = '30/60/90 dias';
+  }
+  render();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('SW falhou', e); });
+  });
+}
+</script>
+</body>
+</html>
